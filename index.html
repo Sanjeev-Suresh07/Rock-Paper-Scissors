@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Rock Paper Scissors</title>
+  <link href="https://fonts.googleapis.com/css2?family=Boogaloo&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f0f1a;
+      --surface:   #1a1a2e;
+      --card:      #16213e;
+      --accent:    #e94560;
+      --gold:      #f5a623;
+      --teal:      #0f3460;
+      --text:      #eaeaea;
+      --muted:     #8888aa;
+      --win:       #4ecca3;
+      --lose:      #e94560;
+      --draw:      #f5a623;
+      --rock:      #ff6b6b;
+      --paper:     #4ecdc4;
+      --scissors:  #ffe66d;
+      --radius:    18px;
+      --shadow:    0 8px 32px rgba(0,0,0,0.45);
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 30px 16px 60px;
+      background-image:
+        radial-gradient(ellipse at 20% 0%, rgba(233,69,96,0.12) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 100%, rgba(78,204,163,0.10) 0%, transparent 50%);
+    }
+
+    /* ── Title ── */
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    header h1 {
+      font-family: 'Boogaloo', cursive;
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, var(--accent), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+    }
+    header p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Scoreboard ── */
+    .scoreboard {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 28px;
+      width: 100%;
+      max-width: 460px;
+    }
+    .score-card {
+      flex: 1;
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px 12px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.06);
+      transition: transform 0.2s;
+    }
+    .score-card:hover { transform: translateY(-2px); }
+    .score-card .label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .score-card .value {
+      font-family: 'Boogaloo', cursive;
+      font-size: 2.6rem;
+      line-height: 1;
+      color: var(--text);
+      transition: transform 0.3s cubic-bezier(.34,1.56,.64,1), color 0.3s;
+    }
+    .score-card.player .value { color: var(--win); }
+    .score-card.computer .value { color: var(--lose); }
+    .score-card.draws .value { color: var(--draw); }
+    .score-card .value.bump {
+      animation: bump 0.4s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes bump {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.4); }
+      100% { transform: scale(1); }
+    }
+
+    /* ── Arena ── */
+    .arena {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      width: 100%;
+      max-width: 460px;
+      margin-bottom: 24px;
+    }
+    .combatant {
+      flex: 1;
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 22px 12px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.06);
+      min-height: 130px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: border-color 0.4s;
+    }
+    .combatant .who {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+    }
+    .combatant .choice-emoji {
+      font-size: 3rem;
+      line-height: 1;
+      transition: transform 0.3s;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .combatant .choice-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      min-height: 20px;
+    }
+    .combatant.winner { border-color: var(--win); }
+    .combatant.loser  { border-color: var(--lose); }
+
+    .vs-badge {
+      font-family: 'Boogaloo', cursive;
+      font-size: 1.4rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    /* ── Result Banner ── */
+    .result-banner {
+      width: 100%;
+      max-width: 460px;
+      text-align: center;
+      min-height: 52px;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .result-text {
+      font-family: 'Boogaloo', cursive;
+      font-size: 1.5rem;
+      letter-spacing: 1px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.35s ease, transform 0.35s ease, color 0.35s ease;
+      padding: 10px 28px;
+      border-radius: 50px;
+      background: rgba(255,255,255,0.04);
+    }
+    .result-text.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .result-text.win  { color: var(--win);  background: rgba(78,204,163,0.10); }
+    .result-text.lose { color: var(--lose); background: rgba(233,69,96,0.10);  }
+    .result-text.draw { color: var(--draw); background: rgba(245,166,35,0.10); }
+
+    /* ── Buttons ── */
+    .choices {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 28px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .choice-btn {
+      background: var(--card);
+      border: 2px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition:
+        transform 0.18s cubic-bezier(.34,1.56,.64,1),
+        border-color 0.2s,
+        background 0.2s,
+        box-shadow 0.2s;
+      outline: none;
+      box-shadow: var(--shadow);
+      min-width: 100px;
+    }
+    .choice-btn .btn-emoji { font-size: 2.4rem; line-height: 1; }
+    .choice-btn .btn-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      transition: color 0.2s;
+    }
+    .choice-btn:hover {
+      transform: translateY(-6px) scale(1.06);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+    }
+    .choice-btn.rock:hover     { border-color: var(--rock);     background: rgba(255,107,107,0.10); }
+    .choice-btn.rock:hover .btn-label { color: var(--rock); }
+
+    .choice-btn.paper:hover    { border-color: var(--paper);    background: rgba(78,205,196,0.10);  }
+    .choice-btn.paper:hover .btn-label { color: var(--paper); }
+
+    .choice-btn.scissors:hover { border-color: var(--scissors); background: rgba(255,230,109,0.10); }
+    .choice-btn.scissors:hover .btn-label { color: var(--scissors); }
+
+    .choice-btn:active { transform: translateY(-2px) scale(0.97); }
+
+    /* Pulse ring on click */
+    .choice-btn.clicked {
+      animation: ring-pulse 0.4s ease forwards;
+    }
+    @keyframes ring-pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(233,69,96,0.5), var(--shadow); }
+      100% { box-shadow: 0 0 0 14px rgba(233,69,96,0), var(--shadow); }
+    }
+
+    /* ── Reset Button ── */
+    .reset-btn {
+      background: transparent;
+      border: 2px solid rgba(255,255,255,0.15);
+      border-radius: 50px;
+      color: var(--muted);
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 10px 30px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: border-color 0.2s, color 0.2s, background 0.2s, transform 0.2s;
+    }
+    .reset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(233,69,96,0.08);
+      transform: scale(1.04);
+    }
+    .reset-btn:active { transform: scale(0.97); }
+
+    /* ── Choice emoji drop-in animation ── */
+    @keyframes drop-in {
+      0%   { transform: translateY(-20px) scale(0.5); opacity: 0; }
+      70%  { transform: translateY(4px) scale(1.1); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .drop-in { animation: drop-in 0.4s cubic-bezier(.34,1.56,.64,1) both; }
+
+    /* ── Shake on lose ── */
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%     { transform: translateX(-6px); }
+      40%     { transform: translateX(6px); }
+      60%     { transform: translateX(-4px); }
+      80%     { transform: translateX(4px); }
+    }
+    .shake { animation: shake 0.4s ease; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Rock · Paper · Scissors</h1>
+    <p>Choose your weapon and battle the computer!</p>
+  </header>
+
+  <!-- Scoreboard -->
+  <div class="scoreboard">
+    <div class="score-card player">
+      <div class="label">You</div>
+      <div class="value" id="player-score">0</div>
+    </div>
+    <div class="score-card draws">
+      <div class="label">Draws</div>
+      <div class="value" id="draw-score">0</div>
+    </div>
+    <div class="score-card computer">
+      <div class="label">CPU</div>
+      <div class="value" id="computer-score">0</div>
+    </div>
+  </div>
+
+  <!-- Arena: shows both choices -->
+  <div class="arena">
+    <div class="combatant" id="player-combatant">
+      <div class="who">You</div>
+      <div class="choice-emoji" id="player-choice">🤔</div>
+      <div class="choice-name" id="player-choice-name">–</div>
+    </div>
+    <div class="vs-badge">VS</div>
+    <div class="combatant" id="cpu-combatant">
+      <div class="who">CPU</div>
+      <div class="choice-emoji" id="cpu-choice">🤖</div>
+      <div class="choice-name" id="cpu-choice-name">–</div>
+    </div>
+  </div>
+
+  <!-- Result message -->
+  <div class="result-banner">
+    <div class="result-text" id="result-text">Make your move!</div>
+  </div>
+
+  <!-- Choice buttons -->
+  <div class="choices">
+    <button class="choice-btn rock"     onclick="play('rock')">
+      <span class="btn-emoji">🪨</span>
+      <span class="btn-label">Rock</span>
+    </button>
+    <button class="choice-btn paper"    onclick="play('paper')">
+      <span class="btn-emoji">📄</span>
+      <span class="btn-label">Paper</span>
+    </button>
+    <button class="choice-btn scissors" onclick="play('scissors')">
+      <span class="btn-emoji">✂️</span>
+      <span class="btn-label">Scissors</span>
+    </button>
+  </div>
+
+  <!-- Reset -->
+  <button class="reset-btn" onclick="resetGame()">↺ Reset Game</button>
+
+  <script>
+    // ── Data ──────────────────────────────────────────────────────────────────
+
+    // Maps each choice to an emoji and display name
+    const CHOICES = {
+      rock:     { emoji: '🪨', label: 'Rock'     },
+      paper:    { emoji: '📄', label: 'Paper'    },
+      scissors: { emoji: '✂️', label: 'Scissors' },
+    };
+
+    // Win conditions: key beats value
+    const BEATS = {
+      rock:     'scissors',
+      scissors: 'paper',
+      paper:    'rock',
+    };
+
+    // Score state
+    const scores = { player: 0, computer: 0, draws: 0 };
+
+    // ── DOM references ────────────────────────────────────────────────────────
+    const playerChoiceEl    = document.getElementById('player-choice');
+    const playerNameEl      = document.getElementById('player-choice-name');
+    const cpuChoiceEl       = document.getElementById('cpu-choice');
+    const cpuNameEl         = document.getElementById('cpu-choice-name');
+    const resultEl          = document.getElementById('result-text');
+    const playerScoreEl     = document.getElementById('player-score');
+    const computerScoreEl   = document.getElementById('computer-score');
+    const drawScoreEl       = document.getElementById('draw-score');
+    const playerCombatant   = document.getElementById('player-combatant');
+    const cpuCombatant      = document.getElementById('cpu-combatant');
+
+    // ── Core Functions ────────────────────────────────────────────────────────
+
+    // Returns a random choice from the three options
+    function getComputerChoice() {
+      const keys = Object.keys(CHOICES);
+      return keys[Math.floor(Math.random() * keys.length)];
+    }
+
+    // Decides the round outcome: 'win', 'lose', or 'draw'
+    function getOutcome(player, computer) {
+      if (player === computer) return 'draw';
+      if (BEATS[player] === computer) return 'win';
+      return 'lose';
+    }
+
+    // Triggers a CSS animation by removing and re-adding the class
+    function triggerAnim(el, className) {
+      el.classList.remove(className);
+      void el.offsetWidth; // force reflow so the animation restarts
+      el.classList.add(className);
+    }
+
+    // Animates a score value going up (bump effect)
+    function bumpScore(el) {
+      triggerAnim(el, 'bump');
+    }
+
+    // ── Main Play Function ────────────────────────────────────────────────────
+    function play(playerChoice) {
+      const computerChoice = getComputerChoice();
+      const outcome = getOutcome(playerChoice, computerChoice);
+
+      // -- Update arena display --
+      playerChoiceEl.textContent = CHOICES[playerChoice].emoji;
+      playerNameEl.textContent   = CHOICES[playerChoice].label;
+      cpuChoiceEl.textContent    = CHOICES[computerChoice].emoji;
+      cpuNameEl.textContent      = CHOICES[computerChoice].label;
+
+      // Drop-in animation for both emojis
+      triggerAnim(playerChoiceEl, 'drop-in');
+      triggerAnim(cpuChoiceEl, 'drop-in');
+
+      // -- Reset combatant border colors --
+      playerCombatant.classList.remove('winner', 'loser');
+      cpuCombatant.classList.remove('winner', 'loser');
+
+      // -- Result message & scores --
+      resultEl.className = 'result-text'; // clear old classes
+      void resultEl.offsetWidth;
+
+      if (outcome === 'win') {
+        scores.player++;
+        resultEl.textContent = '🎉 You Win!';
+        resultEl.classList.add('show', 'win');
+        playerCombatant.classList.add('winner');
+        cpuCombatant.classList.add('loser');
+        playerScoreEl.textContent = scores.player;
+        bumpScore(playerScoreEl);
+      } else if (outcome === 'lose') {
+        scores.computer++;
+        resultEl.textContent = '💀 You Lose!';
+        resultEl.classList.add('show', 'lose');
+        cpuCombatant.classList.add('winner');
+        playerCombatant.classList.add('loser');
+        computerScoreEl.textContent = scores.computer;
+        bumpScore(computerScoreEl);
+        triggerAnim(playerCombatant, 'shake');
+      } else {
+        scores.draws++;
+        resultEl.textContent = '🤝 It\'s a Draw!';
+        resultEl.classList.add('show', 'draw');
+        drawScoreEl.textContent = scores.draws;
+        bumpScore(drawScoreEl);
+      }
+
+      // Pulse the clicked button
+      const btn = document.querySelector(`.choice-btn.${playerChoice}`);
+      triggerAnim(btn, 'clicked');
+    }
+
+    // ── Reset ─────────────────────────────────────────────────────────────────
+    function resetGame() {
+      scores.player = 0;
+      scores.computer = 0;
+      scores.draws = 0;
+
+      playerScoreEl.textContent   = '0';
+      computerScoreEl.textContent = '0';
+      drawScoreEl.textContent     = '0';
+
+      playerChoiceEl.textContent = '🤔';
+      playerNameEl.textContent   = '–';
+      cpuChoiceEl.textContent    = '🤖';
+      cpuNameEl.textContent      = '–';
+
+      playerCombatant.classList.remove('winner', 'loser');
+      cpuCombatant.classList.remove('winner', 'loser');
+
+      resultEl.className   = 'result-text';
+      resultEl.textContent = 'Make your move!';
+    }
+
+    // Show the initial result text on load
+    window.addEventListener('load', () => {
+      resultEl.classList.add('show');
+    });
+  </script>
+</body>
+</html>
